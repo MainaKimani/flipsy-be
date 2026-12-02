@@ -12,6 +12,7 @@ RUN pip install -r requirements/base.txt
 
 COPY . .
 RUN DJANGO_SETTINGS_MODULE=config.settings.prod SECRET_KEY=build DATABASE_URL=sqlite:// \
+    DEFAULT_FROM_EMAIL=build@example.com SUPPORT_EMAIL=build@example.com \
     python manage.py collectstatic --noinput
 
 USER app

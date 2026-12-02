@@ -151,6 +151,8 @@ if EMAIL_PROVIDER:
     ANYMAIL = {f"{EMAIL_PROVIDER.upper()}_API_KEY": env("EMAIL_API_KEY")}
 else:
     EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+# Placeholders until the domain is registered; production must set both
+# (config/settings/prod.py has no defaults).
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Flipsy <hello@flipsy.app>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="hello@flipsy.app")

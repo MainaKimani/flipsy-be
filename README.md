@@ -109,6 +109,10 @@ Send one with `apps.notifications.email.send_email("<name>", to, context)`:
 it is queued to Celery after the transaction commits and retried up to 3
 times with backoff. Pass `valid_for=` for emails that go stale (codes).
 
+`DEFAULT_FROM_EMAIL` and `SUPPORT_EMAIL` default to placeholder
+`flipsy.app` addresses locally; production settings have no defaults and
+refuse to start without them.
+
 To send for real, set `EMAIL_PROVIDER` (an Anymail backend such as `brevo`
 or `resend`) and `EMAIL_API_KEY`, and set SPF, DKIM and DMARC on the sending
 domain.
