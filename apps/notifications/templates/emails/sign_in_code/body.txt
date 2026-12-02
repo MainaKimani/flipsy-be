@@ -1,0 +1,14 @@
+{% autoescape off %}Hi there,
+
+Here's your code to sign in to {{ brand }}:
+
+    {{ code }}
+
+Enter it in the app. It expires in {{ minutes }} minutes.
+
+If you didn't try to sign in, you can ignore this email. Nobody can get
+into your account without this code.
+
+The {{ brand }} team
+{{ support_email }}
+{% endautoescape %}

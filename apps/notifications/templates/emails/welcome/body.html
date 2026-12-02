@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% block title %}Welcome to {{ brand }}{% endblock %}
+{% block preheader %}Your {{ brand }} account is ready. Here's how to start reading together.{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px;">Hi there,</p>
+<p style="margin:0 0 14px;">Your {{ brand }} account is ready. You signed in with <strong>{{ email }}</strong>.</p>
+<p style="margin:0 0 8px;font-weight:600;">To get started:</p>
+<ol style="margin:0 0 14px;padding-left:22px;">
+  <li style="margin:0 0 8px;"><strong>Add a book</strong> from your phone or computer. It stays on your device; only its details and your progress are saved to your account.</li>
+  <li style="margin:0 0 8px;"><strong>Invite a friend</strong>, or start a reading group.</li>
+  <li style="margin:0;"><strong>Start a track:</strong> set a goal for a book and choose who keeps you accountable.</li>
+</ol>
+<p style="margin:0 0 14px;">If you didn't create this account, reply to this email and we'll sort it out.</p>
+<p style="margin:0;">The {{ brand }} team</p>
+{% endblock %}

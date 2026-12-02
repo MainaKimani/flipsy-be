@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}
+{% block title %}Your {{ brand }} sign-in code{% endblock %}
+{% block preheader %}{{ code }} is your code. It expires in {{ minutes }} minutes.{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px;">Hi there,</p>
+<p style="margin:0 0 18px;">Here's your code to sign in to {{ brand }}:</p>
+<p style="margin:0 0 18px;text-align:center;">
+  <span style="display:inline-block;padding:14px 26px;border-radius:12px;background:#EEEAFE;border:1px solid #D9D2FB;font-size:32px;font-weight:700;letter-spacing:10px;color:#17162B;">{{ code }}</span>
+</p>
+<p style="margin:0 0 14px;">Enter it in the app. It expires in {{ minutes }} minutes.</p>
+<p style="margin:0 0 14px;color:#6B6A80;">If you didn't try to sign in, you can ignore this email. Nobody can get into your account without this code.</p>
+<p style="margin:0;">The {{ brand }} team</p>
+{% endblock %}

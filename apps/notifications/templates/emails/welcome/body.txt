@@ -1,0 +1,17 @@
+{% autoescape off %}Hi there,
+
+Your {{ brand }} account is ready. You signed in with {{ email }}.
+
+To get started:
+
+1. Add a book from your phone or computer. It stays on your device; only
+   its details and your progress are saved to your account.
+2. Invite a friend, or start a reading group.
+3. Start a track: set a goal for a book and choose who keeps you
+   accountable.
+
+If you didn't create this account, reply to this email and we'll sort it out.
+
+The {{ brand }} team
+{{ support_email }}
+{% endautoescape %}
