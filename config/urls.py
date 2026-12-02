@@ -11,6 +11,8 @@ api = [
     path("schema", SpectacularAPIView.as_view(), name="schema"),
     path("docs", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
     path("", include("apps.accounts.urls")),
+    path("", include("apps.library.urls")),
+    path("", include("apps.reading.urls")),
 ]
 
 urlpatterns = [

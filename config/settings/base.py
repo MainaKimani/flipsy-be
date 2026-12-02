@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
@@ -30,6 +31,8 @@ INSTALLED_APPS = [
     "apps.common",
     "apps.accounts",
     "apps.notifications",
+    "apps.library",
+    "apps.reading",
 ]
 
 MIDDLEWARE = [
@@ -77,8 +80,10 @@ else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 AUTH_USER_MODEL = "accounts.User"
-# Largest avatar image accepted, in megabytes.
+# Largest image uploads accepted, in megabytes. Both are re-encoded and
+# shrunk on the server (avatars to 512 px, covers to 600 px).
 AVATAR_MAX_MB = 5
+COVER_MAX_MB = 5
 
 # Admin sign-in is the only place passwords are used; everyone else signs in
 # with an emailed code or Google.
@@ -168,6 +173,9 @@ CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "close-stale-reading-sessions": {"task": "apps.reading.tasks.close_stale_sessions", "schedule": 300.0},
+}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

@@ -12,10 +12,12 @@ apps/
   common/          BaseModel (UUID pk + timestamps), error shape, request log, health
   accounts/        User, emailed-code + Google sign-in, devices and JWT
   notifications/   transactional email (templates/emails/<name>/), Celery send task
+  library/         LibraryItem: a user's books (local files in Phase 1), covers, shelves
+  reading/         positions, reading sessions, bookmarks, finish detection
 requirements/      base.txt (runtime), dev.txt (+ tests)
 ```
 
-New feature apps (library, reading, social, sharing, tracks, chat) go under
+New feature apps (social, sharing, tracks, chat) go under
 `apps/` as the build plan reaches them. Business rules go in each app's
 `services.py` (or a focused module like `accounts/otp.py`), not in views.
 
@@ -33,7 +35,8 @@ createdb flipsy
 .venv/bin/python manage.py runserver
 ```
 
-Or everything in containers: `docker compose up --build`, then
+Or everything in containers (API, worker, Celery Beat, Postgres, Redis):
+`docker compose up --build`, then
 `docker compose exec api python manage.py migrate`.
 
 - API docs (Swagger): http://localhost:8000/api/v1/docs
@@ -63,6 +66,33 @@ Base path `/api/v1/`. JSON. Authenticated endpoints take
 | POST, DELETE | `/me/avatar` | JWT | Upload (multipart `image`, max 5 MB; stored as a 512 px JPEG) or remove the profile picture |
 | GET | `/users/{id}/avatar` | JWT | A user's profile picture (the `avatar_url` in profiles) |
 | POST, DELETE | `/me/devices` | JWT | `{push_token}`: register or remove this device's FCM token |
+
+**Library** (Phase 1: every book is local; the file never leaves the device)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/books/local` | Add a book: details, `fingerprint` (SHA-256 of the file), `file_format` (epub/pdf), `file_size`, `page_count`/`est_pages`, optional `cover` (JSON, or multipart with the cover). The same fingerprint again returns the existing book (200) |
+| GET | `/books` | My library. `?shelf=`, `?q=` (title, authors, ISBN), `?sort=recent\|added\|title\|author\|progress`, cursor pages |
+| GET | `/books/match?fingerprint=` | My book for a file opened on another device, so progress carries over; 404 if not in my library |
+| GET, PATCH, DELETE | `/books/{id}` | Details (with `progress`); edit details, shelf, rating, notes; remove with its history |
+| GET, POST, DELETE | `/books/{id}/cover` | The cover image; replace (multipart `image`, stored as a 600 px JPEG); remove |
+| GET | `/books/{id}/file` | 409 `storage_mode_local` until the cloud library exists |
+
+**Reading**
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET, PUT | `/books/{id}/position` | Where I am: `{locator, percent, page?, updated_at?}`. Latest wins; an older save is ignored. When the save is more than 2% behind the furthest point, the answer includes `furthest_locator` (offer to jump). `finished: true` on the save that reached 100% |
+| POST | `/reading/sessions` | Start a session: `{client_session_id, book_id, start_percent, started_at?}`. Resending the id returns the same session |
+| PATCH | `/reading/sessions/{client_session_id}` | Heartbeat every 30 s `{active_seconds, end_percent}`; `ended: true` when the reader closes |
+| GET, POST | `/books/{id}/bookmarks` | Bookmarks in reading order; add `{locator, percent, label?}` |
+| DELETE | `/books/{id}/bookmarks/{bookmark_id}` | Remove one |
+
+Progress rules: reading a book moves it to Reading, reaching 100% to
+Finished. Sessions shorter than 30 active seconds with no movement are
+dropped; sessions without a heartbeat for 5 minutes are ended by the
+`close_stale_sessions` task (Celery Beat, every 5 minutes). "Pages read"
+is percent moved × the book's page count (PDF) or estimated pages (EPUB).
 
 Apps send `X-App-Platform: android|ios` and `X-App-Version`; anything else is
 treated as the web portal.
@@ -100,6 +130,11 @@ These work end to end but will grow with later build phases:
 - **Avatars** are served by Django after a sign-in check; signed URLs and
   Nginx X-Accel serving come with the files app.
 - **Push tokens** are stored per device; sending arrives with notifications.
+- **Reading stats** (streaks, heatmap) come in phase 5; the daily totals
+  they need are computed from the stored sessions, so nothing is lost
+  meanwhile.
+- **Metadata lookup** (Open Library / Google Books) and cover options are
+  not built yet; details come from the file on the device and the user.
 
 ## Email
 

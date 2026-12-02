@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework import status
 
 from apps.common.exceptions import ApiError
+from apps.library.services import delete_all_for as delete_library
 from apps.notifications.email import send_email
 
 from . import avatars
@@ -56,6 +57,50 @@ def export_data(user) -> dict:
             }
             for d in user.devices.order_by("created_at")
         ],
+        "books": [_export_book(item) for item in user.library_items.select_related("position").order_by("created_at")],
+    }
+
+
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _export_book(item) -> dict:
+    position = getattr(item, "position", None)
+    return {
+        "title": item.title,
+        "subtitle": item.subtitle,
+        "authors": item.authors,
+        "publisher": item.publisher,
+        "publish_date": _iso(item.publish_date),
+        "publish_year": item.publish_year,
+        "edition": item.edition,
+        "isbn": item.isbn,
+        "language": item.language,
+        "description": item.description,
+        "tags": item.tags,
+        "shelf": item.shelf,
+        "rating": item.rating,
+        "notes": item.notes,
+        "file_format": item.file_format,
+        "fingerprint": item.fingerprint,
+        "added_at": _iso(item.created_at),
+        "finished_at": _iso(item.finished_at),
+        "position": {"locator": position.locator, "percent": str(position.percent), "updated_at": _iso(position.updated_at)}
+        if position
+        else None,
+        "sessions": [
+            {
+                "started_at": _iso(s.started_at),
+                "ended_at": _iso(s.ended_at),
+                "start_percent": str(s.start_percent),
+                "end_percent": str(s.end_percent),
+                "active_seconds": s.active_seconds,
+                "pages_read": s.pages_read,
+            }
+            for s in item.sessions.order_by("started_at")
+        ],
+        "bookmarks": [{"locator": b.locator, "percent": str(b.percent), "label": b.label} for b in item.bookmarks.all()],
     }
 
 
@@ -69,6 +114,7 @@ def erase_account(user) -> None:
         OtpCode.objects.filter(email=user.email).delete()
         Device.objects.filter(user=user).update(signed_out_at=timezone.now(), push_token=None)
         avatars.remove_avatar(user)
+        delete_library(user)
         user.email = f"deleted-{uuid.uuid4().hex}@deleted.invalid"
         user.username = None
         user.display_name = ""
