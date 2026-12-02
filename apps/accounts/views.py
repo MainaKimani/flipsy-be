@@ -1,10 +1,7 @@
-from django.core.files.storage import default_storage
 from django.db import transaction
-from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
-from rest_framework.exceptions import NotFound
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -12,8 +9,10 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from . import avatars, devices, google, otp
+from apps.common import files
 from apps.common.exceptions import ApiError
+
+from . import avatars, devices, google, otp
 
 from .authentication import DeviceTokenRefreshSerializer
 from .models import Device, User
@@ -159,12 +158,7 @@ class UserAvatarView(APIView):
 
     @extend_schema(responses={(200, "image/jpeg"): bytes})
     def get(self, request, pk):
-        user = get_object_or_404(User, pk=pk, is_active=True)
-        if not user.avatar_key or not default_storage.exists(user.avatar_key):
-            raise NotFound("No avatar.")
-        response = FileResponse(default_storage.open(user.avatar_key), content_type="image/jpeg")
-        response["Cache-Control"] = "private, max-age=3600"
-        return response
+        return files.serve_image(get_object_or_404(User, pk=pk, is_active=True).avatar_key)
 
 
 class MeDeviceView(APIView):

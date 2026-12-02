@@ -1,38 +1,16 @@
-import io
-
 import pytest
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
-from rest_framework.test import APIClient
 
-from apps.accounts.devices import start_session, tokens_for
 from apps.accounts.models import Device, OtpCode, User
+from apps.common.testing import image_upload, signed_in
 
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture(autouse=True)
-def private_storage(settings, tmp_path):
-    settings.STORAGES = {
-        **settings.STORAGES,
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage", "OPTIONS": {"location": str(tmp_path)}},
-    }
-
-
-def signed_in(email="amani@example.com", **user_fields):
-    user = User.objects.create_user(email=email, **user_fields)
-    request = type("R", (), {"headers": {"X-App-Platform": "android"}, "data": {}})()
-    device = start_session(user, request)
-    api = APIClient()
-    api.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens_for(user, device)['access']}")
-    return api, user, device
-
-
-def png(size=(800, 600), fmt="PNG"):
-    out = io.BytesIO()
-    Image.new("RGB", size, "purple").save(out, fmt)
-    return SimpleUploadedFile("me.png", out.getvalue(), content_type="image/png")
+def png():
+    return image_upload()
 
 
 # --- Avatar ---
@@ -71,12 +49,12 @@ def test_avatar_rejects_non_images_and_large_files(settings):
     api, _, _ = signed_in()
     junk = SimpleUploadedFile("me.png", b"not an image", content_type="image/png")
     res = api.post("/api/v1/me/avatar", {"image": junk}, format="multipart")
-    assert res.data["error"]["code"] == "avatar_invalid"
+    assert res.data["error"]["code"] == "image_invalid"
 
     settings.AVATAR_MAX_MB = 0
     res = api.post("/api/v1/me/avatar", {"image": png()}, format="multipart")
     assert res.status_code == 413
-    assert res.data["error"]["code"] == "avatar_too_large"
+    assert res.data["error"]["code"] == "image_too_large"
 
 
 def test_avatar_delete():
