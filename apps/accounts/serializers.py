@@ -1,6 +1,7 @@
 import re
 from zoneinfo import available_timezones
 
+from django.urls import reverse
 from rest_framework import serializers
 
 from .models import User
@@ -15,9 +16,16 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "email", "username", "display_name", "phone", "yearly_goal", "timezone", "created_at")
+        fields = (
+            "id", "email", "username", "display_name", "phone", "yearly_goal", "timezone", "avatar_url", "created_at",
+        )
         read_only_fields = ("id", "email", "created_at")
         extra_kwargs = {"yearly_goal": {"min_value": 1, "max_value": 1000}}
+
+    avatar_url = serializers.SerializerMethodField(help_text="Path of the avatar image, or null when there is none.")
+
+    def get_avatar_url(self, user) -> str | None:
+        return reverse("user-avatar", args=[user.pk]) if user.avatar_key else None
 
     def validate_username(self, value):
         if value in (None, ""):
@@ -74,3 +82,20 @@ class SignInResponseSerializer(serializers.Serializer):
     user = ProfileSerializer()
     tokens = TokensSerializer()
     created = serializers.BooleanField(help_text="True when this sign-in created the account.")
+
+
+class AccountDeleteSerializer(serializers.Serializer):
+    email = serializers.EmailField(help_text="The account's own email, typed to confirm.")
+
+    def validate_email(self, value):
+        if value.strip().lower() != self.context["user"].email:
+            raise serializers.ValidationError("Type your account's email to confirm.")
+        return value
+
+
+class AvatarUploadSerializer(serializers.Serializer):
+    image = serializers.FileField()
+
+
+class PushTokenSerializer(serializers.Serializer):
+    push_token = serializers.CharField(max_length=255)

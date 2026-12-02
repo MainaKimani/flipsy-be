@@ -57,7 +57,12 @@ Base path `/api/v1/`. JSON. Authenticated endpoints take
 | POST | `/auth/google` | — | `{id_token, device_name?}` → same as above. Verified Google emails only |
 | POST | `/auth/refresh` | — | `{refresh}` → new `{access, refresh}`; the old refresh token stops working |
 | POST | `/auth/logout` | JWT | Signs this device out; all its tokens stop working |
-| GET, PATCH | `/me` | JWT | Profile: username, display_name, phone, yearly_goal, timezone |
+| GET, PATCH | `/me` | JWT | Profile: username, display_name, phone, yearly_goal, timezone, avatar_url |
+| DELETE | `/me` | JWT | `{email}` (typed to confirm) → 204. Erases details and avatar, signs every device out, frees the email |
+| GET | `/me/export` | JWT | Everything stored about the user, as JSON |
+| POST, DELETE | `/me/avatar` | JWT | Upload (multipart `image`, max 5 MB; stored as a 512 px JPEG) or remove the profile picture |
+| GET | `/users/{id}/avatar` | JWT | A user's profile picture (the `avatar_url` in profiles) |
+| POST, DELETE | `/me/devices` | JWT | `{push_token}`: register or remove this device's FCM token |
 
 Apps send `X-App-Platform: android|ios` and `X-App-Version`; anything else is
 treated as the web portal.
@@ -83,6 +88,18 @@ Validation errors use `code: "invalid"` with per-field messages in `fields`.
   the old one blacklisted.
 - Each sign-in creates a `Device`; tokens carry its id (`sid`) and are
   accepted only while it is signed in and used within `DEVICE_IDLE_DAYS`.
+
+## Kept simple for now
+
+These work end to end but will grow with later build phases:
+
+- **Export** returns JSON directly; it becomes an emailed file once books,
+  sessions and messages make it large.
+- **Account deletion** clears what exists today. Each new app that stores
+  personal data adds its clean-up to `accounts.services.erase_account`.
+- **Avatars** are served by Django after a sign-in check; signed URLs and
+  Nginx X-Accel serving come with the files app.
+- **Push tokens** are stored per device; sending arrives with notifications.
 
 ## Email
 

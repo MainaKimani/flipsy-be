@@ -77,6 +77,9 @@ else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 AUTH_USER_MODEL = "accounts.User"
+# Largest avatar image accepted, in megabytes.
+AVATAR_MAX_MB = 5
+
 # Admin sign-in is the only place passwords are used; everyone else signs in
 # with an emailed code or Google.
 PASSWORD_HASHERS = [
@@ -171,6 +174,17 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Private files (avatars now; covers and books later), outside any web root
+# and addressed by storage key, never by URL. Moving to R2/S3 swaps the
+# "default" backend; the keys stay the same.
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": env("STORAGE_ROOT", default="") or str(BASE_DIR / "storage" / "private")},
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 ADMIN_URL = env("ADMIN_URL", default="admin/")
 

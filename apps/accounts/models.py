@@ -94,7 +94,6 @@ class Device(BaseModel):
     token is accepted only while its device is signed in (see
     accounts/authentication.py). Signing out ends it, which also ends every
     token issued to it. A device unused for DEVICE_IDLE_DAYS stops counting.
-    The push token joins this row when push notifications are built.
     """
 
     class Platform(models.TextChoices):
@@ -106,6 +105,8 @@ class Device(BaseModel):
     platform = models.CharField(max_length=10, choices=Platform.choices)
     name = models.CharField(max_length=100, blank=True)
     app_version = models.CharField(max_length=20, blank=True)
+    # FCM token for push notifications; one device row owns a token at a time.
+    push_token = models.CharField(max_length=255, unique=True, null=True, blank=True)
     last_seen_at = models.DateTimeField(default=timezone.now)
     signed_out_at = models.DateTimeField(null=True, blank=True)
 

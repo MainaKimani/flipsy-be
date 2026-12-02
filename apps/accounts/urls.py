@@ -9,4 +9,8 @@ urlpatterns = [
     path("auth/refresh", views.RefreshView.as_view(), name="token-refresh"),
     path("auth/logout", views.LogoutView.as_view(), name="logout"),
     path("me", views.MeView.as_view(), name="me"),
+    path("me/export", views.MeExportView.as_view(), name="me-export"),
+    path("me/avatar", views.MeAvatarView.as_view(), name="me-avatar"),
+    path("me/devices", views.MeDeviceView.as_view(), name="me-devices"),
+    path("users/<uuid:pk>/avatar", views.UserAvatarView.as_view(), name="user-avatar"),
 ]
